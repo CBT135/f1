@@ -27,6 +27,10 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html css js data .nojekyll _site/
+          # anti-cache : chaque version publiée a ses propres URL de scripts et de styles
+          v=${GITHUB_SHA::8}
+          sed -i -E "s#(href=\"css/style\.css)\"#\1?v=$v\"#; s#(src=\"js/app\.js)\"#\1?v=$v\"#" _site/index.html
+          sed -i -E "s#(from '\./[a-z0-9]+\.js)'#\1?v=$v'#g" _site/js/*.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
