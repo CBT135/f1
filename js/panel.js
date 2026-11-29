@@ -19,6 +19,7 @@ export class DriverPanel {
         <div class="dp-pos" data-k="pos">–</div>
         ${d.headshot ? `<img src="${d.headshot}" alt="">` : ''}
         <div class="dp-name"><b>${d.name || d.code}</b><span>${d.num ? '#' + d.num + ' · ' : ''}${d.code}${d.team ? ' · ' + d.team : ''}</span></div>
+        <div class="dp-lap"><b data-k="lap">–</b><small>tour</small></div>
         <div class="dp-tyre"><div class="tyre" data-k="tyre">?</div><div><span data-k="tyreLaps">–</span><br><small>tours</small></div></div>
       </div>
       <div class="dp-main">
@@ -86,6 +87,7 @@ export class DriverPanel {
     const pos = st.pos.get(n)?.at(t);
     this.set('pos', pos ? `P${pos}` : '–');
     const ty = st.lapAt(n, t);
+    this.set('lap', ty ? `${ty.lap}/${st.totalLaps || '–'}` : '–');
     if (ty) {
       const [c, col] = COMPOUNDS[ty.compound] || ['?', '#888'];
       this.set('tyre', c); this.k.tyre.style.setProperty('--c', col); this.k.tyre.title = ty.compound;

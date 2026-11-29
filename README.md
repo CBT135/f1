@@ -5,6 +5,14 @@ Page web qui affiche le circuit **vu de dessus** avec la position de tous les pi
 - **en haut : Lewis Hamilton (HAM)**
 - **en bas : Charles Leclerc (LEC)**
 
+Disposition : **colonne de gauche** = vidéo du replay + classement de tous les pilotes (tour en cours / nombre de tours, écarts, pneu) ; **centre** = carte ; **droite** = panneaux pilotes.
+
+## Vidéo du replay
+
+Dans le cadre en haut à gauche : **📁 Choisir un fichier vidéo** (fichier de ton PC ou téléphone, lu localement, jamais envoyé) ou **coller un lien YouTube**.
+Pour la caler : amène la vidéo sur le même instant que la carte (ex. extinction des feux), puis **🔗 Caler**. Ensuite la page pilote la vidéo : lecture, pause, vitesse (×16 max pour un fichier, ×2 max pour YouTube — au-delà, images fixes recalées), sauts dans la barre de temps. Réglage fin ±1 s / ±5 s, ✋ pour libérer la vidéo. Le calage (et le lien YouTube) est mémorisé par session.
+Aucune vidéo de course complète n'est diffusée gratuitement : les résumés officiels YouTube sont montés (le calage ne vaut que par séquence).
+
 Pour chacun : position, vitesse, rapport engagé + régime, accélérateur / frein, accélérations longitudinale et latérale (cercle des g), puissance moteur thermique, puissance batterie (déploiement / récupération), énergie restante, position de l'aileron arrière, type de pneus et nombre de tours dessus, écart au premier, au pilote devant et au pilote derrière.
 
 Deux sources de données :
@@ -91,6 +99,8 @@ js/series.js         séries temporelles (recherche, interpolation)
 js/physics.js        modèle ICE / MGU-K / batterie, g latéraux, aileron
 js/track.js          carte SVG + étiquettes
 js/panel.js          panneau télémétrie pilote
+js/tower.js          classement (tour en cours / total, écarts, pneus)
+js/video.js          lecteur vidéo calé sur la timeline (fichier local ou YouTube)
 js/sim.js            mode Démo
 python/export_session.py  export JSON via f1-race-replay
 python/bridge.py          pont TCP 9999 (f1-race-replay --telemetry) → navigateur (SSE)
