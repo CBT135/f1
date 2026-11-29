@@ -28,6 +28,7 @@ async function refreshSessions() {
   if (mode === 'openf1') {
     try {
       status('Liste des sessions OpenF1…');
+      sessions = [];
       sessions = await listSessions(+$('year').value);
       for (const s of sessions) {
         const d = new Date(s.date_start).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
@@ -36,7 +37,11 @@ async function refreshSessions() {
       const race = sessions.find(s => s.session_type === 'Race');
       if (race) sel.value = race.session_key;
       status(sessions.length ? 'Sélectionne une session puis « Charger ».' : 'Aucune session terminée pour cette saison.');
-    } catch (e) { status('Impossible de joindre OpenF1 : ' + e.message, 'err'); }
+    } catch (e) {
+      status((e.blocked ? '' : 'Impossible de joindre OpenF1 : ') + e.message + ' Nouvel essai automatique dans 2 min.', 'warn');
+      clearTimeout(refreshSessions.retry);
+      refreshSessions.retry = setTimeout(() => { if ($('mode').value === 'openf1' && !sessions.length) refreshSessions(); }, 120000);
+    }
     return;
   }
   if (mode !== 'session') return;

@@ -29,7 +29,12 @@ export class OpenF1 {
         this.last = Date.now();
         let res;
         try { res = await fetch(url); }
-        catch (e) { if (attempt === 4) throw e; await sleep(1000 * 2 ** attempt); continue; }
+        catch (e) {
+          // Réponse sans en-tête CORS : en pratique OpenF1 renvoie 401 pendant une séance F1 en cours
+          if (attempt >= 1) throw new OpenF1Blocked();
+          await sleep(1500); continue;
+        }
+        if (res.status === 401) throw new OpenF1Blocked();
         if (res.status === 429 || res.status >= 500) { await sleep(1500 * 2 ** attempt); continue; }
         if (res.status === 404) return [];                 // OpenF1 : "No results found"
         if (!res.ok) {
@@ -50,3 +55,12 @@ export class OpenF1 {
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const iso = ms => new Date(ms).toISOString();
 export const ts = s => (s ? Date.parse(s) : NaN);
+
+/** OpenF1 bloque l'accès gratuit (y compris l'historique) pendant les séances F1 en cours. */
+export class OpenF1Blocked extends Error {
+  constructor() {
+    super('OpenF1 est momentanément réservé aux abonnés : une séance de F1 est en cours. ' +
+      'L’accès gratuit (historique compris) revient automatiquement à la fin de la séance.');
+    this.blocked = true;
+  }
+}
