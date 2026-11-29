@@ -4,7 +4,6 @@ import { DemoProvider } from './sim.js';
 import { TrackView } from './track.js';
 import { DriverPanel } from './panel.js';
 import { Tower } from './tower.js';
-import { VideoPane } from './video.js';
 import { puParams, computeDerived } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -17,7 +16,6 @@ const saveCfg = () => localStorage.setItem('f1cfg2', JSON.stringify(cfg));
 
 const track = new TrackView($('track'));
 const tower = new Tower($('tower'));
-const video = new VideoPane($('video'));
 const panels = [new DriverPanel($('panelTop')), new DriverPanel($('panelBottom'))];
 let provider = null, store = null, P = puParams(2026);
 let t = 0, playing = false, speed = 1, lastFrame = 0, carVer = new Map(), sessions = [];
@@ -80,7 +78,6 @@ async function load() {
     track.setup(store);
     panels.forEach((p, i) => p.setup(store, focus[i]));
     tower.setup(store);
-    video.setSession(mode === 'openf1' ? `of1-${$('session').value}` : mode === 'session' ? `exp-${$('session').value}` : mode);
     t = provider.now ? provider.now() : store.t0;
     await provider.ensure(t, speed);
     status(mode === 'demo' ? 'Mode démo : course simulée, aucune donnée réelle.'
@@ -112,8 +109,6 @@ function frame(now) {
       frame.k = now;
       panels.forEach(p => p.render(t, P));
       tower.render(t);
-      const live = !!provider.now;                          // synchro : l'appli de bureau donne lecture/vitesse
-      video.sync((t - store.t0) / 1000, live ? !provider.paused : playing && t < store.t1, live ? (provider.speed || 1) : speed);
       $('raceClock').textContent = fmtClock(t - store.t0);
       const order = store.order(t), leader = order[0] && store.lapAt(order[0].code, t);
       $('lapInfo').textContent = `Tour ${leader ? leader.lap : '–'} / ${store.totalLaps || '–'}`;
