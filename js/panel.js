@@ -5,7 +5,7 @@ const COMPOUNDS = {
   SOFT: ['S', 'var(--soft)'], MEDIUM: ['M', 'var(--medium)'], HARD: ['H', 'var(--hard)'],
   INTERMEDIATE: ['I', 'var(--inter)'], WET: ['W', 'var(--wet)'],
 };
-const fmtGap = g => g == null || g === '' ? '–' : typeof g === 'string' ? g : g === 0 ? '—' : `+${g.toFixed(3)}`;
+const fmtGap = g => g == null || g === '' || (typeof g === 'number' && g < 0) ? '–' : typeof g === 'string' ? g : g === 0 ? '—' : `+${g.toFixed(3)}`;
 
 export class DriverPanel {
   constructor(root) { this.root = root; }

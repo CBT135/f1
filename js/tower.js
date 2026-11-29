@@ -1,7 +1,7 @@
 // Classement (colonne du milieu) : position, pilote, tour en cours / total, écarts, pneu.
 const TYRE = { SOFT: ['S', 'var(--soft)'], MEDIUM: ['M', 'var(--medium)'], HARD: ['H', 'var(--hard)'],
   INTERMEDIATE: ['I', 'var(--inter)'], WET: ['W', 'var(--wet)'] };
-const gap = g => g == null || g === '' ? '' : typeof g === 'string' ? g : `+${g.toFixed(g >= 100 ? 1 : 3)}`;
+const gap = g => g == null || g === '' || (typeof g === 'number' && g < 0) ? '' : typeof g === 'string' ? g : `+${g.toFixed(g >= 100 ? 1 : 3)}`;
 
 export class Tower {
   constructor(root) { this.root = root; this.rows = new Map(); }

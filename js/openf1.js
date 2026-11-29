@@ -73,6 +73,10 @@ export class OpenF1Provider {
     let a = Infinity, b = -Infinity;
     for (const [c, arr] of byDrv) {
       arr.sort((x, y) => x.lap - y.lap);
+      // OpenF1 ne date pas toujours le 1er tour d'une course : on le déduit du 2e
+      if (arr[0]?.lap === 1 && isNaN(arr[0].start) && arr[1] && !isNaN(arr[1].start)) {
+        arr[0].start = arr[1].start - (arr[0].dur || 120) * 1000;
+      }
       const sts = (stintsBy.get(c) || []).sort((x, y) => x.lap_start - y.lap_start);
       const info = st.S(st.info, c);
       for (const l of arr) {

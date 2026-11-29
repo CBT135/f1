@@ -149,7 +149,8 @@ video.vp-media { object-fit: contain; background: #000; }
 
 @media (max-width: 900px) {
   body { overflow: auto; }
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; grid-auto-rows: auto; flex: none; }
+  .left-col { grid-template-rows: auto auto; }
   .left-col { border-right: 0; }
   .tower { max-height: 60vh; }
   .map-pane { height: 60vh; }
