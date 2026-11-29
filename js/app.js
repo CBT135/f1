@@ -1,4 +1,5 @@
 import { SessionProvider, BridgeProvider, listExported } from './sources.js';
+import { OpenF1Provider, listSessions } from './openf1.js';
 import { DemoProvider } from './sim.js';
 import { TrackView } from './track.js';
 import { DriverPanel } from './panel.js';
@@ -22,7 +23,22 @@ function status(msg, cls = '') { const s = $('status'); s.textContent = msg || '
 // ---------------------------------------------------------------- liste des sessions exportées
 async function refreshSessions() {
   const sel = $('session'), mode = $('mode').value; sel.innerHTML = '';
-  sel.style.display = mode === 'session' ? '' : 'none';
+  sel.style.display = ['session', 'openf1'].includes(mode) ? '' : 'none';
+  $('year').style.display = mode === 'openf1' ? '' : 'none';
+  if (mode === 'openf1') {
+    try {
+      status('Liste des sessions OpenF1…');
+      sessions = await listSessions(+$('year').value);
+      for (const s of sessions) {
+        const d = new Date(s.date_start).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        sel.add(new Option(`${d} · ${s.country_name} · ${s.session_name}`, s.session_key));
+      }
+      const race = sessions.find(s => s.session_type === 'Race');
+      if (race) sel.value = race.session_key;
+      status(sessions.length ? 'Sélectionne une session puis « Charger ».' : 'Aucune session terminée pour cette saison.');
+    } catch (e) { status('Impossible de joindre OpenF1 : ' + e.message, 'err'); }
+    return;
+  }
   if (mode !== 'session') return;
   sessions = await listExported();
   for (const s of sessions) sel.add(new Option(`${s.year} · ${s.event} · ${s.session_name}`, s.id));
@@ -38,6 +54,11 @@ async function load() {
     if (provider?.es) provider.es.close();
     if (mode === 'demo') provider = new DemoProvider();
     else if (mode === 'bridge') provider = new BridgeProvider(cfg.bridgeUrl);
+    else if (mode === 'openf1') {
+      const s = sessions.find(x => String(x.session_key) === $('session').value);
+      if (!s) return status('Choisis une session.', 'warn');
+      provider = new OpenF1Provider(s);
+    }
     else {
       if (!$('session').value) return status('Aucune session exportée à charger.', 'warn');
       provider = new SessionProvider($('session').value);
@@ -52,7 +73,7 @@ async function load() {
     t = provider.now ? provider.now() : store.t0;
     await provider.ensure(t, speed);
     status(mode === 'demo' ? 'Mode démo : course simulée, aucune donnée réelle.'
-      : `Données FastF1 via f1-race-replay. « est. » et * = valeurs estimées (puissances, batterie${store.year >= 2026 ? ', aileron 2026' : ''}${mode === 'bridge' ? ', écarts' : ''}).`);
+      : `Données ${mode === 'openf1' ? 'OpenF1' : 'FastF1 via f1-race-replay'}. « est. » et * = valeurs estimées (puissances, batterie${store.year >= 2026 ? ', aileron 2026' : ''}${mode === 'bridge' ? ', écarts' : ''}).`);
     playing = true; $('play').textContent = '❚❚';
   } catch (e) {
     console.error(e); status('Erreur : ' + e.message, 'err');
@@ -98,6 +119,8 @@ $('play').onclick = () => { playing = !playing; $('play').textContent = playing 
 $('speed').onchange = e => { speed = +e.target.value; };
 $('load').onclick = load;
 $('mode').onchange = refreshSessions;
+$('year').onchange = refreshSessions;
+for (let y = new Date().getFullYear(); y >= 2023; y--) $('year').add(new Option(y, y));
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !store || provider.now) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
@@ -116,6 +139,7 @@ $('saveSettings').onclick = () => {
 // paramètres d'URL : ?mode=demo | ?mode=bridge | ?session=<id>
 const qp = new URLSearchParams(location.search);
 if (qp.get('mode')) $('mode').value = qp.get('mode');
+if (qp.get('year')) $('year').value = qp.get('year');
 else if (onBridge) $('mode').value = 'bridge';
 refreshSessions().then(() => {
   if (qp.get('session')) { $('session').value = qp.get('session'); load(); }

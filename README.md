@@ -7,21 +7,27 @@ Page web qui affiche le circuit **vu de dessus** avec la position de tous les pi
 
 Pour chacun : position, vitesse, rapport engagé + régime, accélérateur / frein, accélérations longitudinale et latérale (cercle des g), puissance moteur thermique, puissance batterie (déploiement / récupération), énergie restante, position de l'aileron arrière, type de pneus et nombre de tours dessus, écart au premier, au pilote devant et au pilote derrière.
 
-Les données viennent de **[f1-race-replay](https://github.com/IAmTomShaw/f1-race-replay)** (Tom Shaw, licence MIT), inclus comme sous-module dans `vendor/f1-race-replay`, qui s'appuie sur la bibliothèque **FastF1**.
+Deux sources de données :
+
+- **OpenF1, en différé — gratuit, sans compte** (mode par défaut). Toutes les sessions depuis 2023 (essais, qualifs, sprint, course), disponibles peu après la fin de chaque session. La page interroge directement `api.openf1.org` : rien à installer.
+- **[f1-race-replay](https://github.com/IAmTomShaw/f1-race-replay)** (Tom Shaw, licence MIT, sous-module `vendor/f1-race-replay`, basé sur FastF1) — nécessite un compte **F1TV Access** ou supérieur depuis que la F1 a protégé ses données (octobre 2026).
 
 👉 Page publiée : **https://cbt135.github.io/f1/**
 
-## ⚠ Compte F1TV
+## Modes
 
-f1-race-replay est gratuit, mais depuis octobre 2026 la F1 exige une authentification pour ses données : FastF1 (et donc f1-race-replay) demande un compte **F1TV Access** (ou supérieur). Sans ce compte, aucune session ne peut être chargée — seul le mode Démo fonctionne.
-
-## Trois modes
-
-| Mode | Comment | Où |
+| Mode | Compte | Comment |
 |---|---|---|
-| **Session (f1-race-replay)** | Sessions exportées en JSON dans `data/`, rejouées dans le navigateur (×1 à ×16, barre de temps, ←/→ ±10 s, espace = pause). | Partout, y compris sur iPhone via GitHub Pages |
-| **Synchro appli f1-race-replay** | La page suit en direct l'appli de bureau f1-race-replay (son flux `--telemetry`), via `python/bridge.py`. | Sur le PC qui fait tourner l'appli |
-| **Démo** | Course simulée, aucune donnée réelle. | Partout |
+| **Différé OpenF1** | aucun | Choisir saison + session puis « Charger ». Lecture ×1 à ×16, barre de temps, ←/→ ±10 s, espace = pause. |
+| **Session exportée (f1-race-replay)** | F1TV | Sessions exportées en JSON dans `data/` (voir ci-dessous). |
+| **Synchro appli f1-race-replay** | F1TV | La page suit l'appli de bureau via `python/bridge.py`. |
+| **Démo** | aucun | Course simulée. |
+
+Lien direct OpenF1 : `?year=2025&session=<session_key>`.
+
+OpenF1 limite l'accès gratuit à environ 3 requêtes/s et 30/min : la page charge positions et télémétrie par tranches de 1 à 5 min ; après un saut dans la timeline, quelques secondes de chargement peuvent apparaître.
+
+## f1-race-replay (compte F1TV)
 
 ### Ajouter une session — depuis GitHub (recommandé)
 
@@ -56,11 +62,11 @@ cd vendor/f1-race-replay && python main.py --telemetry
 
 | Grandeur | Source |
 |---|---|
-| Positions, tracé, rotation du circuit | f1-race-replay (`_process_single_driver`, `get_circuit_rotation`), tracé = meilleur tour |
-| Vitesse, rapport, accélérateur, frein, DRS, tour, pneu, âge du pneu | f1-race-replay / FastF1 |
-| Régime moteur | FastF1 `car_data` (export uniquement, absent du flux de synchro) |
-| Classement | progression en course (tour + distance), comme f1-race-replay |
-| Écarts 1er / devant / derrière | export : différence de temps de passage au même point ; synchro : distance ÷ vitesse (*) |
+| Positions, tracé | OpenF1 `/location` (tracé = meilleur tour) ou f1-race-replay (`_process_single_driver`, `get_circuit_rotation`), tracé = meilleur tour |
+| Vitesse, régime, rapport, accélérateur, frein, DRS | OpenF1 `/car_data` ou f1-race-replay / FastF1 |
+| Tour, pneu, nombre de tours du pneu | OpenF1 `/laps` + `/stints` ou FastF1 |
+| Classement | OpenF1 `/position` ; f1-race-replay : progression (tour + distance) |
+| Écarts 1er / devant / derrière | OpenF1 `/intervals` (courses et sprints) ; export f1-race-replay : différence de temps de passage au même point ; synchro : distance ÷ vitesse (*) |
 | Accélération longitudinale | dérivée de la vitesse, lissée |
 | Accélération latérale | v² / R, rayon de courbure de la trajectoire |
 | **Puissance ICE, puissance MGU-K, énergie batterie** | **estimées** (`js/physics.js`) — non diffusées par la F1 |
@@ -77,6 +83,8 @@ Modèle énergie (modifiable dans `js/physics.js`) :
 ```
 index.html, css/style.css
 js/app.js            orchestration, lecture, UI
+js/openf1.js         différé OpenF1
+js/api.js            client OpenF1 (file d'attente, anti rate-limit)
 js/sources.js        sessions exportées + synchro f1-race-replay
 js/store.js          magasin de données (clé = code pilote)
 js/series.js         séries temporelles (recherche, interpolation)

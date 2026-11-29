@@ -12,11 +12,13 @@
     <div class="brand"><span class="flag"></span>F1 <b>Live</b></div>
     <div class="controls">
       <select id="mode" title="Source des données">
-        <option value="session">Session (f1-race-replay)</option>
-        <option value="bridge">Synchro appli f1-race-replay</option>
+        <option value="openf1">Différé OpenF1 (gratuit)</option>
+        <option value="session">Session exportée (f1-race-replay, F1TV)</option>
+        <option value="bridge">Synchro appli f1-race-replay (F1TV)</option>
         <option value="demo">Démo (données simulées)</option>
       </select>
-      <select id="session" title="Session exportée"></select>
+      <select id="year" title="Saison"></select>
+      <select id="session" title="Session"></select>
       <button id="load">Charger</button>
       <span class="sep"></span>
       <button id="play" title="Lecture / pause">▶</button>
