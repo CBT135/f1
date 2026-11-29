@@ -1,0 +1,116 @@
+:root {
+  --bg: #0b0c10;
+  --panel: #14161c;
+  --panel-2: #1b1e26;
+  --line: #2a2e39;
+  --text: #e8eaf0;
+  --muted: #8a90a0;
+  --accent: #e10600;
+  --ok: #2ecc71;
+  --warn: #f5a623;
+  --soft: #e8002d;
+  --medium: #ffd12e;
+  --hard: #f0f0f0;
+  --inter: #43b02a;
+  --wet: #0067ad;
+  font-family: "Titillium Web", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; background: #000; border-bottom: 3px solid var(--accent);
+}
+.brand { font-size: 20px; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
+.brand b { color: var(--accent); }
+.flag { width: 22px; height: 14px; background:
+  repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 7px 7px; border: 1px solid #555; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.controls select, .controls button, dialog input {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 9px; font: inherit; font-size: 13px;
+}
+.controls button { cursor: pointer; }
+.controls button:hover { border-color: var(--accent); }
+#play { min-width: 38px; }
+.sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+
+.status { padding: 4px 14px; font-size: 12px; color: var(--muted); background: #08090c; border-bottom: 1px solid var(--line); min-height: 22px; }
+.status.warn { color: var(--warn); }
+.status.err { color: #ff5a5a; }
+
+.layout { flex: 1; display: grid; grid-template-columns: 2fr 1fr; min-height: 0; }
+.map-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 8px; }
+#track { flex: 1; width: 100%; min-height: 0; }
+.session-info { position: absolute; top: 12px; left: 16px; font-size: 13px; color: var(--muted); z-index: 2; }
+.session-info b { color: var(--text); font-size: 16px; display: block; }
+.race-clock { position: absolute; top: 12px; right: 16px; font-variant-numeric: tabular-nums; font-size: 18px; z-index: 2; }
+.timeline { display: flex; align-items: center; gap: 10px; padding: 4px 8px; font-size: 13px; color: var(--muted); }
+.timeline input { flex: 1; accent-color: var(--accent); }
+
+/* Carte */
+.track-outline { fill: none; stroke: #3a3f4c; stroke-width: 14; stroke-linejoin: round; stroke-linecap: round; }
+.track-inner { fill: none; stroke: #1c1f27; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.start-line { stroke: #fff; stroke-width: 3; }
+.car circle { stroke: #000; stroke-width: 1.5; }
+.car .tag rect { fill: rgba(10,11,15,.85); rx: 3; }
+.car .tag text { font-size: 11px; font-weight: 700; fill: #fff; dominant-baseline: middle; }
+.car.focus circle { stroke: #fff; stroke-width: 2.5; }
+.car.focus .tag text { font-size: 13px; }
+.car.out { opacity: .35; }
+
+/* Panneaux pilotes */
+.side-pane { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; padding: 8px; min-height: 0; border-left: 1px solid var(--line); }
+.driver-panel { background: var(--panel); border-radius: 10px; border-top: 4px solid var(--team, var(--accent));
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.dp-head { display: flex; align-items: center; gap: 10px; }
+.dp-head img { width: 44px; height: 44px; border-radius: 50%; background: var(--panel-2); object-fit: cover; }
+.dp-pos { font-size: 30px; font-weight: 800; min-width: 44px; text-align: center; }
+.dp-name { flex: 1; line-height: 1.1; }
+.dp-name b { font-size: 17px; display: block; }
+.dp-name span { color: var(--muted); font-size: 12px; }
+.dp-tyre { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.tyre { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--c, #888); background: #111;
+  display: grid; place-items: center; font-weight: 800; font-size: 11px; color: var(--c, #888); }
+
+.dp-main { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; align-items: center; }
+.speedo { text-align: center; }
+.speedo .v { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.speedo .u { font-size: 11px; color: var(--muted); }
+.gear { font-size: 40px; font-weight: 800; text-align: center; border: 2px solid var(--line); border-radius: 8px; line-height: 1.2; }
+.gear small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; line-height: 1.2; }
+
+.bars { display: grid; gap: 4px; font-size: 11px; }
+.bar { display: grid; grid-template-columns: 82px 1fr 64px; align-items: center; gap: 6px; }
+.bar .track { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; position: relative; }
+.bar .fill { height: 100%; width: 0; background: var(--ok); transition: width .08s linear, left .08s linear; }
+.bar .fill.center { position: absolute; left: 50%; }
+.bar .val { text-align: right; font-variant-numeric: tabular-nums; }
+.bar .lbl { color: var(--muted); }
+
+.grid2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cell { background: var(--panel-2); border-radius: 6px; padding: 5px 7px; }
+.cell .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.cell .v { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cell .v.open { color: var(--ok); }
+.est { font-size: 9px; color: var(--warn); vertical-align: super; }
+.gforce { display: flex; align-items: center; gap: 8px; }
+.gforce svg { width: 62px; height: 62px; flex: none; }
+
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 460px; }
+dialog label { display: block; margin: 10px 0; font-size: 13px; }
+dialog input { width: 100%; margin-top: 4px; }
+dialog .row { display: flex; gap: 8px; }
+dialog .hint { font-size: 12px; color: var(--muted); }
+dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+dialog button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+code { background: #000; padding: 1px 4px; border-radius: 3px; }
+
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .layout { grid-template-columns: 1fr; }
+  .map-pane { height: 60vh; }
+  .side-pane { border-left: 0; grid-template-rows: auto auto; }
+}
