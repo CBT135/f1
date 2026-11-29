@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
+.fastf1-cache/
+computed_data/

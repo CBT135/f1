@@ -1,0 +1,5 @@
+# Export des sessions (python/export_session.py)
+# L'interface de bureau de f1-race-replay a ses propres dépendances : vendor/f1-race-replay/requirements.txt
+fastf1>=3.9
+numpy
+pandas

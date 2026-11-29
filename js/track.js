@@ -16,24 +16,27 @@ export class TrackView {
   setup(store) {
     this.store = store; this.focus = store.focus; this.svg.innerHTML = ''; this.cars.clear();
     this.gTrack = el('g', {}, this.svg); this.gCars = el('g', {}, this.svg); this.gFocus = el('g', {}, this.svg);
-    this.outline = store.outline;
+    this.outline = store.outline; this.outlineVer = store.outlineVer;
     this.layout();
   }
 
   /** Calcule l'échelle à partir du tracé (ou des positions déjà chargées). */
   layout() {
     if (!this.store) return;
+    const r = (this.store.rotation || 0) * Math.PI / 180, cr = Math.cos(r), sr = Math.sin(r);
+    this.rot = p => ({ x: p.x * cr - p.y * sr, y: p.x * sr + p.y * cr });
     let pts = this.outline;
     if (!pts.length) { pts = []; for (const s of this.store.loc.values()) for (let i = 0; i < s.length; i += 20) pts.push(s.v[i]); }
     if (!pts.length) return;
     const W = this.svg.clientWidth || 800, H = this.svg.clientHeight || 600, pad = 50;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    pts = pts.map(this.rot);
     for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     const k = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
     const ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
-    this.proj = p => [ox + (p.x - x0) * k, H - (oy + (p.y - y0) * k)];   // y vers le haut
+    this.proj = q => { const p = this.rot(q); return [ox + (p.x - x0) * k, H - (oy + (p.y - y0) * k)]; };   // y vers le haut
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    this.drawOutline(pts === this.outline);
+    this.drawOutline(this.outline.length > 0);
   }
 
   drawOutline(real) {
@@ -48,11 +51,11 @@ export class TrackView {
     el('line', { x1: ax - nx, y1: ay - ny, x2: ax + nx, y2: ay + ny, class: 'start-line' }, this.gTrack);
   }
 
-  car(num) {
-    let c = this.cars.get(num);
+  car(code) {
+    let c = this.cars.get(code);
     if (c) return c;
-    const d = this.store.drivers.get(num) || { code: String(num), color: '#888' };
-    const focus = this.focus.includes(num);
+    const d = this.store.driver(code);
+    const focus = this.focus.includes(code);
     const g = el('g', { class: 'car' + (focus ? ' focus' : '') }, focus ? this.gFocus : this.gCars);
     const r = focus ? 9 : 6.5;
     el('circle', { r, fill: d.color }, g);
@@ -62,19 +65,20 @@ export class TrackView {
     txt.textContent = d.code;
     const bar = el('rect', { width: 3, height: focus ? 18 : 15, y: focus ? -9 : -7.5, fill: d.color }, tag);
     c = { g, tag, rect, txt, bar, r, w: 0 };
-    this.cars.set(num, c);
+    this.cars.set(code, c);
     requestAnimationFrame(() => { c.w = txt.getBBox().width + 9; rect.setAttribute('width', c.w); });
     return c;
   }
 
   render(t) {
     if (!this.proj) { this.layout(); if (!this.proj) return; }
+    if (this.store.outlineVer !== this.outlineVer) { this.outline = this.store.outline; this.outlineVer = this.store.outlineVer; this.layout(); }
     if (!this.outline.length && !this._laidOutFromLoc) { this.layout(); this._laidOutFromLoc = true; }
     const placed = [];
     const entries = [...this.store.loc].sort((a, b) => this.focus.includes(b[0]) - this.focus.includes(a[0]));
-    for (const [num, s] of entries) {
-      const p = s.lerp(t, ['x', 'y']);
-      const c = this.car(num);
+    for (const [code, s] of entries) {
+      const p = s.lerp(t, ['x', 'y'], this.store.maxGap || 3000);
+      const c = this.car(code);
       if (!p) { c.g.style.display = 'none'; continue; }
       c.g.style.display = '';
       const [x, y] = this.proj(p);

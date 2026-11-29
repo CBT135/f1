@@ -12,12 +12,11 @@
     <div class="brand"><span class="flag"></span>F1 <b>Live</b></div>
     <div class="controls">
       <select id="mode" title="Source des données">
-        <option value="replay">Replay (OpenF1)</option>
-        <option value="live">Live (session en cours)</option>
+        <option value="session">Session (f1-race-replay)</option>
+        <option value="bridge">Synchro appli f1-race-replay</option>
         <option value="demo">Démo (données simulées)</option>
       </select>
-      <select id="year" title="Saison"></select>
-      <select id="session" title="Session"></select>
+      <select id="session" title="Session exportée"></select>
       <button id="load">Charger</button>
       <span class="sep"></span>
       <button id="play" title="Lecture / pause">▶</button>
@@ -43,24 +42,21 @@
     </section>
 
     <aside class="side-pane">
-      <div class="driver-panel" id="panel-44" data-driver="44"></div>
-      <div class="driver-panel" id="panel-16" data-driver="16"></div>
+      <div class="driver-panel" id="panelTop"></div>
+      <div class="driver-panel" id="panelBottom"></div>
     </aside>
   </main>
 
   <dialog id="settings">
     <form method="dialog">
       <h3>Réglages</h3>
-      <label>URL de l'API
-        <input id="apiBase" type="url" placeholder="https://api.openf1.org/v1">
+      <label>URL du flux de synchro
+        <input id="bridgeUrl" type="url" placeholder="http://localhost:8765/stream">
       </label>
-      <p class="hint">Par défaut l'API publique OpenF1. Pour le live (abonnement OpenF1), lance le relais Python
-        <code>python python/relay.py</code> et mets <code>http://localhost:8000/api</code> ici : tes identifiants restent sur ton PC.</p>
-      <label>Retard du live (s)
-        <input id="liveDelay" type="number" min="0" max="300" value="20">
-      </label>
-      <label>Pilotes suivis (n° haut / bas)
-        <span class="row"><input id="drvTop" type="number" value="44"><input id="drvBottom" type="number" value="16"></span>
+      <p class="hint">Mode synchro : lance <code>python python/bridge.py</code>, puis l'appli
+        <code>python main.py --telemetry</code> de f1-race-replay, et ouvre <code>http://localhost:8765</code>.</p>
+      <label>Pilotes suivis (code haut / bas)
+        <span class="row"><input id="drvTop" value="HAM" maxlength="3"><input id="drvBottom" value="LEC" maxlength="3"></span>
       </label>
       <menu><button value="cancel">Annuler</button><button id="saveSettings" value="ok">Enregistrer</button></menu>
     </form>

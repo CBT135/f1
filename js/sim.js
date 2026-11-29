@@ -1,5 +1,5 @@
 // Mode Démo : course simulée sur un circuit fictif (aucune requête réseau).
-import { RaceStore } from './providers.js';
+import { RaceStore } from './store.js';
 
 const GRID = [
   ['NOR', 'Lando Norris', 'McLaren', 'FF8000', 4], ['PIA', 'Oscar Piastri', 'McLaren', 'FF8000', 81],
@@ -65,30 +65,21 @@ export class DemoProvider {
     st.focus = focus; st.year = 2026; st.isRace = true;
     st.title = 'Circuit de démonstration'; st.subtitle = 'Course simulée · 2026';
     st.t0 = Date.UTC(2026, 2, 8, 14, 0, 0); st.totalLaps = 30;
-    st.addDrivers(GRID.map(([code, name, team, col, num]) => ({
-      driver_number: num, name_acronym: code, full_name: name, team_name: team, team_colour: col,
-      first_name: name.split(' ')[0], last_name: name.split(' ').slice(1).join(' '),
-    })));
+    for (const [code, name, team, col, num] of GRID) st.drivers.set(code, { code, num, name, team, color: '#' + col, headshot: '' });
     // pace, pit-stop (tour, perte), pneus
-    this.cars = GRID.map(([, , , , num], i) => ({
-      num, f: 1 + i * 0.0012 + ((i * 7919) % 13) * 0.0004, d0: -i * 9,
+    this.cars = GRID.map(([code], i) => ({
+      code, f: 1 + i * 0.0012 + ((i * 7919) % 13) * 0.0004, d0: -i * 9,
       pitLap: 10 + ((i * 3) % 9), pitLoss: 21 + (i % 4),
     }));
     st.outline = P.p.map(q => ({ x: q.x * 10, y: q.y * 10 }));
-    const stints = [];
-    for (const c of this.cars) {
-      const startC = c.num % 3 === 0 ? 'SOFT' : 'MEDIUM', endC = startC === 'SOFT' ? 'MEDIUM' : 'HARD';
-      stints.push({ driver_number: c.num, stint_number: 1, compound: startC, lap_start: 1, lap_end: c.pitLap, tyre_age_at_start: c.num % 2 ? 0 : 3 });
-      stints.push({ driver_number: c.num, stint_number: 2, compound: endC, lap_start: c.pitLap + 1, lap_end: null, tyre_age_at_start: 0 });
-    }
-    st.setStints(stints);
-    const laps = [];
-    for (const c of this.cars) for (let l = 1; l <= st.totalLaps; l++) {
-      const tStart = this.timeAtDist(c, (l - 1) * P.L);
-      laps.push({ driver_number: c.num, lap_number: l, date_start: new Date(tStart).toISOString(),
-        lap_duration: (this.timeAtDist(c, l * P.L) - tStart) / 1000, is_pit_out_lap: l === c.pitLap + 1 });
-    }
-    st.addLaps(laps);
+    this.cars.forEach((c, i) => {
+      const startC = i % 3 === 0 ? 'SOFT' : 'MEDIUM', endC = startC === 'SOFT' ? 'MEDIUM' : 'HARD', age0 = i % 2 ? 0 : 3;
+      const info = st.S(st.info, c.code);
+      for (let l = 1; l <= st.totalLaps; l++) {
+        const pit = l > c.pitLap;
+        info.push(this.timeAtDist(c, (l - 1) * P.L), { lap: l, compound: pit ? endC : startC, life: pit ? l - c.pitLap : age0 + l });
+      }
+    });
     st.t1 = Math.max(...this.cars.map(c => this.timeAtDist(c, st.totalLaps * P.L))) + 10000;
     this.genTo = st.t0;
   }
@@ -133,24 +124,24 @@ export class DemoProvider {
       const states = this.cars.map(c => ({ c, ...this.distAt(c, tt) }));
       for (const s of states) {
         const xy = this.xyAt(s.D);
-        st.S(st.loc, s.c.num).push(tt, xy);
-        if (st.focus.includes(s.c.num)) {
+        st.S(st.loc, s.c.code).push(tt, xy);
+        if (st.focus.includes(s.c.code)) {
           const kmh = s.v * 3.6, nxt = P.v[(s.i + 3) % P.n] / s.c.f, dv = nxt - s.v;
           const brake = dv < -3 ? 100 : 0, throttle = brake || dv < -0.4 ? 0 : dv > 0.3 || kmh > 320 ? 100 : 45;
           const gear = Math.max(1, Math.min(8, Math.ceil(kmh / 42)));
           const lo = (gear - 1) * 42, rpm = Math.round(7000 + 4800 * Math.min(1, (kmh - lo) / 42));
-          st.S(st.car, s.c.num).push(tt, { speed: Math.round(kmh), rpm, gear, throttle, brake, drs: 0 });
+          st.S(st.car, s.c.code).push(tt, { speed: Math.round(kmh), rpm, gear, throttle, brake, drs: 0 });
         }
       }
       if (Math.round(tt) % 1080 < 270) {                       // classement + écarts ~1 Hz
         states.sort((a, b) => b.D - a.D);
         const lead = states[0];
         states.forEach((s, idx) => {
-          st.S(st.pos, s.c.num).push(tt, idx + 1);
+          st.S(st.pos, s.c.code).push(tt, idx + 1);
           const gL = idx ? (tt - this.timeAtDist(lead.c, s.D)) / 1000 : 0;
           const gA = idx ? (tt - this.timeAtDist(states[idx - 1].c, s.D)) / 1000 : null;
           const lapsDown = Math.floor((lead.D - s.D) / P.L);
-          st.S(st.gap, s.c.num).push(tt, { leader: idx ? (lapsDown >= 1 ? `+${lapsDown} LAP` : gL) : 0, ahead: gA });
+          st.S(st.gap, s.c.code).push(tt, { leader: idx ? (lapsDown >= 1 ? `+${lapsDown} LAP` : gL) : 0, ahead: gA });
         });
       }
     }

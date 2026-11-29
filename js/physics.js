@@ -40,7 +40,8 @@ export function computeDerived(series, P) {
       axEma = axEma + 0.45 * (clamp(ax, -6.5, 3) - axEma);
     }
     const th = clamp(s.throttle ?? 0, 0, 100), brk = (s.brake ?? 0) > 0, v = s.speed ?? 0;
-    const rpmF = clamp(0.35 + 0.65 * ((s.rpm ?? 0) - P.rpmLo) / (P.rpmHi - P.rpmLo), 0.2, 1);
+    const rpmF = s.rpm == null ? 0.9                // régime absent (flux synchro) : valeur typique
+      : clamp(0.35 + 0.65 * (s.rpm - P.rpmLo) / (P.rpmHi - P.rpmLo), 0.2, 1);
     let ice = brk ? 0 : P.iceMaxKw * (th / 100) * rpmF;
     let ess = 0;                                   // kW, + = déploiement vers les roues
     const cap = P.mgukCap(v);
@@ -65,8 +66,9 @@ export function computeDerived(series, P) {
 
 /** Accélération latérale (g) via le rayon de courbure de la trajectoire (unités OpenF1 ≈ 0,1 m). */
 export function lateralG(locSeries, t, speedKmh, unitM = 0.1) {
-  const i = locSeries.idx(t);
-  if (i < 2 || i + 2 >= locSeries.length) return 0;
+  let i = locSeries.idx(t);
+  if (i + 2 >= locSeries.length) i = locSeries.length - 3;     // tête de flux (synchro) : points passés
+  if (i < 2) return 0;
   const a = locSeries.v[i - 2], b = locSeries.v[i], c = locSeries.v[i + 2];
   const ab = Math.hypot(b.x - a.x, b.y - a.y) * unitM;
   const bc = Math.hypot(c.x - b.x, c.y - b.y) * unitM;

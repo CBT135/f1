@@ -1,0 +1,3 @@
+[submodule "vendor/f1-race-replay"]
+	path = vendor/f1-race-replay
+	url = https://github.com/IAmTomShaw/f1-race-replay

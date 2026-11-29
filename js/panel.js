@@ -8,17 +8,17 @@ const COMPOUNDS = {
 const fmtGap = g => g == null || g === '' ? '–' : typeof g === 'string' ? g : g === 0 ? '—' : `+${g.toFixed(3)}`;
 
 export class DriverPanel {
-  constructor(root) { this.root = root; this.num = +root.dataset.driver; }
+  constructor(root) { this.root = root; }
 
-  setup(store, num) {
-    this.store = store; this.num = num;
-    const d = store.drivers.get(num) || { code: num, name: `Pilote #${num}`, team: '', color: '#888' };
+  setup(store, code) {
+    this.store = store; this.code = code;
+    const d = store.driver(code);
     this.root.style.setProperty('--team', d.color);
     this.root.innerHTML = `
       <div class="dp-head">
         <div class="dp-pos" data-k="pos">–</div>
         ${d.headshot ? `<img src="${d.headshot}" alt="">` : ''}
-        <div class="dp-name"><b>${d.name || d.code}</b><span>#${num} · ${d.team}</span></div>
+        <div class="dp-name"><b>${d.name || d.code}</b><span>${d.num ? '#' + d.num + ' · ' : ''}${d.code}${d.team ? ' · ' + d.team : ''}</span></div>
         <div class="dp-tyre"><div class="tyre" data-k="tyre">?</div><div><span data-k="tyreLaps">–</span><br><small>tours</small></div></div>
       </div>
       <div class="dp-main">
@@ -60,12 +60,12 @@ export class DriverPanel {
   }
 
   render(t, P) {
-    const st = this.store, n = this.num, car = st.car.get(n);
+    const st = this.store, n = this.code, car = st.car.get(n), maxGap = st.maxGap || 3000;
     const s = car ? car.at(t) : null;
-    if (s && t - car.timeAt(t) < 3000) {
+    if (s && t - car.timeAt(t) < maxGap) {
       this.set('speed', String(s.speed ?? '–'));
       this.set('gear', s.gear ? String(s.gear) : 'N');
-      this.set('rpm', `${s.rpm ?? '–'} tr/min`);
+      this.set('rpm', s.rpm != null ? `${s.rpm} tr/min` : 'régime n.d.');
       this.barSet('thr', s.throttle ?? 0, `${s.throttle ?? 0} %`);
       this.barSet('brk', s.brake ? 100 : 0, s.brake ? 'ON' : '–');
       this.barSet('ice', 100 * (s.iceKw ?? 0) / P.iceMaxKw, `${Math.round(s.iceKw ?? 0)} kW`);
@@ -85,19 +85,19 @@ export class DriverPanel {
 
     const pos = st.pos.get(n)?.at(t);
     this.set('pos', pos ? `P${pos}` : '–');
-    const lap = st.lapAt(n, t);
-    const ty = lap ? st.tyreAt(n, lap.lap) : null;
+    const ty = st.lapAt(n, t);
     if (ty) {
       const [c, col] = COMPOUNDS[ty.compound] || ['?', '#888'];
       this.set('tyre', c); this.k.tyre.style.setProperty('--c', col); this.k.tyre.title = ty.compound;
-      this.set('tyreLaps', String(ty.laps));
+      this.set('tyreLaps', String(ty.life ?? '–'));
     }
     const g = st.gap.get(n)?.at(t);
-    this.set('gLead', pos === 1 ? 'Leader' : fmtGap(g?.leader));
-    this.set('gAhead', pos === 1 ? '—' : fmtGap(g?.ahead));
+    const est = g?.est ? '*' : '';
+    this.set('gLead', pos === 1 ? 'Leader' : fmtGap(g?.leader) + est);
+    this.set('gAhead', pos === 1 ? '—' : fmtGap(g?.ahead) + est);
     let behind = '–';
     if (pos) {
-      for (const [m, ps] of st.pos) if (ps.at(t) === pos + 1) { const gb = st.gap.get(m)?.at(t); behind = fmtGap(gb?.ahead); break; }
+      for (const [m, ps] of st.pos) if (ps.at(t) === pos + 1) { const gb = st.gap.get(m)?.at(t); behind = fmtGap(gb?.ahead) + (gb?.est ? '*' : ''); break; }
     }
     this.set('gBehind', behind.replace('+', '−'));
   }

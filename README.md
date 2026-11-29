@@ -2,79 +2,95 @@
 
 Page web qui affiche le circuit **vu de dessus** avec la position de tous les pilotes (pastille couleur équipe + étiquette du nom), et sur le **tiers droit** deux panneaux télémétrie :
 
-- **en haut : Lewis Hamilton (#44)**
-- **en bas : Charles Leclerc (#16)**
+- **en haut : Lewis Hamilton (HAM)**
+- **en bas : Charles Leclerc (LEC)**
 
-Pour chacun : position, vitesse, rapport engagé + régime, accélérateur / frein, accélérations longitudinale et latérale (cercle des g), puissance moteur thermique, puissance batterie (déploiement / récupération), énergie restante dans la batterie, position de l'aileron arrière, type de pneus et nombre de tours dessus, écart au premier, au pilote devant et au pilote derrière.
+Pour chacun : position, vitesse, rapport engagé + régime, accélérateur / frein, accélérations longitudinale et latérale (cercle des g), puissance moteur thermique, puissance batterie (déploiement / récupération), énergie restante, position de l'aileron arrière, type de pneus et nombre de tours dessus, écart au premier, au pilote devant et au pilote derrière.
 
-👉 Page publiée : **https://cbt135.github.io/f1/** (après activation de GitHub Pages, voir plus bas)
+Les données viennent de **[f1-race-replay](https://github.com/IAmTomShaw/f1-race-replay)** (Tom Shaw, licence MIT), inclus comme sous-module dans `vendor/f1-race-replay`, qui s'appuie sur la bibliothèque **FastF1**.
 
-## Modes
+👉 Page publiée : **https://cbt135.github.io/f1/**
 
-| Mode | Source | Remarque |
+## ⚠ Compte F1TV
+
+f1-race-replay est gratuit, mais depuis octobre 2026 la F1 exige une authentification pour ses données : FastF1 (et donc f1-race-replay) demande un compte **F1TV Access** (ou supérieur). Sans ce compte, aucune session ne peut être chargée — seul le mode Démo fonctionne.
+
+## Trois modes
+
+| Mode | Comment | Où |
 |---|---|---|
-| **Replay** | API publique [OpenF1](https://openf1.org) (2023 → aujourd'hui) | Gratuit, sans compte. Choisir saison + session puis « Charger ». Lecture ×1 à ×16, barre de temps, ←/→ = ±10 s, espace = pause. |
-| **Live** | OpenF1 `session_key=latest` | Le temps réel OpenF1 est **payant** (compte « sponsor »), et OpenF1 indique que les flux `/location`, `/car_data` et `/intervals` ne sont actuellement publiés qu'après la session. Utiliser le relais Python avec ses identifiants. |
-| **Démo** | Course simulée dans le navigateur | Fonctionne hors-ligne, pour tester l'affichage. |
+| **Session (f1-race-replay)** | Sessions exportées en JSON dans `data/`, rejouées dans le navigateur (×1 à ×16, barre de temps, ←/→ ±10 s, espace = pause). | Partout, y compris sur iPhone via GitHub Pages |
+| **Synchro appli f1-race-replay** | La page suit en direct l'appli de bureau f1-race-replay (son flux `--telemetry`), via `python/bridge.py`. | Sur le PC qui fait tourner l'appli |
+| **Démo** | Course simulée, aucune donnée réelle. | Partout |
 
-Liens directs : `?mode=demo`, `?year=2025&session=<session_key>`.
+### Ajouter une session — depuis GitHub (recommandé)
+
+1. **Settings → Secrets and variables → Actions** : créer `F1_USERNAME` et `F1_PASSWORD` (identifiants F1TV).
+2. **Actions → « Exporter une session » → Run workflow** : saison, manche (numéro ou nom, ex. `Monza`), session (`R`, `S`, `Q`…).
+3. Le workflow charge la session avec f1-race-replay, écrit `data/sessions/<id>/`, committe et republie la page.
+
+### Ajouter une session — depuis le PC
+
+```bash
+git clone --recurse-submodules https://github.com/cbt135/f1 && cd f1
+pip install -r python/requirements.txt
+python -m fastf1 auth f1tv --authenticate      # connexion F1TV (une fois, jeton ~4 jours)
+python python/export_session.py 2025 Silverstone           # course
+python python/export_session.py 2026 5 --session Q         # qualifs de la manche 5
+git add data && git commit -m "Données" && git push
+```
+
+Une course fait ≈ 10–20 Mo de JSON (positions à 4 Hz, `--hz` pour changer).
+
+### Synchro avec l'appli de bureau
+
+```bash
+# terminal 1 — le pont (sert aussi la page)
+python python/bridge.py --year 2025 --event "GP de Grande-Bretagne"
+# terminal 2 — l'appli f1-race-replay (dépendances : vendor/f1-race-replay/requirements.txt)
+cd vendor/f1-race-replay && python main.py --telemetry
+# → ouvrir http://localhost:8765 ; pause, vitesse, retour arrière se pilotent dans l'appli
+```
 
 ## D'où viennent les valeurs ?
 
 | Grandeur | Source |
 |---|---|
-| Positions sur la carte | OpenF1 `/location` (≈ 3,7 Hz), interpolées |
-| Tracé du circuit | trajectoire du meilleur tour de la session |
-| Vitesse, rapport, régime, accélérateur, frein, DRS | OpenF1 `/car_data` (≈ 3,7 Hz) |
-| Position, écarts 1er / devant | OpenF1 `/position`, `/intervals` (courses et sprints uniquement) |
-| Écart derrière | intervalle du pilote classé juste derrière |
-| Pneus et tours dessus | OpenF1 `/stints` + `/laps` (`tyre_age_at_start + tours du relais`) |
+| Positions, tracé, rotation du circuit | f1-race-replay (`_process_single_driver`, `get_circuit_rotation`), tracé = meilleur tour |
+| Vitesse, rapport, accélérateur, frein, DRS, tour, pneu, âge du pneu | f1-race-replay / FastF1 |
+| Régime moteur | FastF1 `car_data` (export uniquement, absent du flux de synchro) |
+| Classement | progression en course (tour + distance), comme f1-race-replay |
+| Écarts 1er / devant / derrière | export : différence de temps de passage au même point ; synchro : distance ÷ vitesse (*) |
 | Accélération longitudinale | dérivée de la vitesse, lissée |
-| Accélération latérale | v² / R, rayon de courbure calculé sur la trajectoire |
+| Accélération latérale | v² / R, rayon de courbure de la trajectoire |
 | **Puissance ICE, puissance MGU-K, énergie batterie** | **estimées** (`js/physics.js`) — non diffusées par la F1 |
-| **Aileron arrière 2026 (X/Z-mode)** | **estimé** si le champ `drs` ne le renseigne pas (plein gaz, > 230 km/h, sans frein) |
+| **Aileron arrière 2026 (X/Z-mode)** | **estimé** quand le DRS n'est pas renseigné |
 
-Les valeurs estimées sont repérées par « est. » ou « * » dans l'interface.
+Les valeurs estimées sont repérées par « est. » ou « * ».
 
-Hypothèses du modèle énergie (modifiables dans `js/physics.js`) :
-
-- **2026** : ICE 400 kW, MGU-K 350 kW, batterie 4 MJ utiles, réduction de la puissance MGU-K au-delà de 290 km/h (0 à 345 km/h), « super-clipping » en fin de ligne droite.
-- **2023-2025** : ICE ≈ 600 kW, MGU-K 120 kW, 4 MJ.
-- Déploiement à pleine charge, réduit quand la batterie se vide (réserve ≈ 10 %) ; récupération au freinage (puissance max MGU-K) et au lever de pied.
-
-## Lancer en local / live avec le relais Python
-
-```bash
-# Windows (PowerShell)
-$env:OPENF1_USERNAME="mon_login"; $env:OPENF1_PASSWORD="mon_mot_de_passe"
-python python/relay.py
-# → ouvrir http://localhost:8000, ⚙ Réglages → URL de l'API = http://localhost:8000/api
-```
-
-Le relais (bibliothèque standard Python uniquement) sert la page, obtient et renouvelle le jeton OAuth2 OpenF1, et met en cache les plages historiques. Sans identifiants, il fonctionne en accès public.
-
-Sans relais, un simple `python -m http.server` à la racine suffit pour Replay et Démo.
-
-## Publier sur GitHub Pages
-
-Le workflow `.github/workflows/pages.yml` publie la page à chaque push sur `main`. Si la première exécution échoue : **Settings → Pages → Source : GitHub Actions**, puis relancer le workflow (onglet Actions).
+Modèle énergie (modifiable dans `js/physics.js`) :
+- **2026** : ICE 400 kW, MGU-K 350 kW, batterie 4 MJ utiles, puissance MGU-K réduite au-delà de 290 km/h (nulle à 345 km/h), « super-clipping » en fin de ligne droite.
+- **2014-2025** : ICE ≈ 600 kW, MGU-K 120 kW, 4 MJ.
 
 ## Structure
 
 ```
-index.html          page (carte 2/3, panneaux 1/3)
-css/style.css
-js/app.js           orchestration, lecture, UI
-js/api.js           client OpenF1 (file d'attente, anti rate-limit, retries)
-js/providers.js     Replay / Live + magasin de données
-js/series.js        séries temporelles (recherche, interpolation)
-js/physics.js       modèle ICE / MGU-K / batterie, g latéraux, aileron
-js/track.js         carte SVG + étiquettes pilotes
-js/panel.js         panneau télémétrie pilote
-js/sim.js           mode Démo
-python/relay.py     relais local OpenF1 (auth live + cache)
+index.html, css/style.css
+js/app.js            orchestration, lecture, UI
+js/sources.js        sessions exportées + synchro f1-race-replay
+js/store.js          magasin de données (clé = code pilote)
+js/series.js         séries temporelles (recherche, interpolation)
+js/physics.js        modèle ICE / MGU-K / batterie, g latéraux, aileron
+js/track.js          carte SVG + étiquettes
+js/panel.js          panneau télémétrie pilote
+js/sim.js            mode Démo
+python/export_session.py  export JSON via f1-race-replay
+python/bridge.py          pont TCP 9999 (f1-race-replay --telemetry) → navigateur (SSE)
+vendor/f1-race-replay     sous-module IAmTomShaw/f1-race-replay
+data/                     sessions exportées (index.json)
+.github/workflows/        export.yml (export + republication), pages.yml
 ```
 
-Pilotes suivis modifiables dans ⚙ Réglages (numéros haut / bas).
+Pilotes suivis modifiables dans ⚙ Réglages (codes haut / bas, ex. `VER` / `NOR`).
 
-Données : OpenF1 (projet non officiel, sans lien avec la Formule 1).
+Projet non officiel, sans lien avec la Formule 1.
